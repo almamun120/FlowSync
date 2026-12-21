@@ -16,20 +16,7 @@ import java.util.concurrent.TimeUnit
 object Scheduler {
     private fun periodicName(id: String) = "periodic_$id"
 
-    /** Manual run: ignores Wi-Fi/charging conditions, runs as expedited foreground work. */
-    fun runNow(ctx: Context, p: SyncProfile) {
-        val c = Constraints.Builder()
-            .setRequiredNetworkType(if (p.needsNetwork) NetworkType.CONNECTED else NetworkType.NOT_REQUIRED)
-            .build()
-        val req = OneTimeWorkRequestBuilder<SyncWorker>()
-            .setInputData(workDataOf(SyncWorker.KEY_ID to p.id))
-            .setConstraints(c)
-            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-            .build()
-        WorkManager.getInstance(ctx).enqueueUniqueWork("run_${p.id}", ExistingWorkPolicy.KEEP, req)
-    }
-
-    /** Started by the folder watcher: same worker, but honours the profile's Wi-Fi / charging conditions. */
+    /** Started by the folder watcher: honours the profile's Wi-Fi / charging conditions. */
     fun runAuto(ctx: Context, p: SyncProfile) {
         val network = when {
             !p.needsNetwork -> NetworkType.NOT_REQUIRED
@@ -45,6 +32,12 @@ object Scheduler {
             .setConstraints(c)
             .build()
         WorkManager.getInstance(ctx).enqueueUniqueWork("run_${p.id}", ExistingWorkPolicy.KEEP, req)
+    }
+
+    /** Profile switched off: stop the running sync and drop a queued one. */
+    fun stopRuns(ctx: Context, id: String) {
+        SyncCenter.requestStop(id)
+        WorkManager.getInstance(ctx).cancelUniqueWork("run_$id")
     }
 
     fun apply(ctx: Context, p: SyncProfile) {

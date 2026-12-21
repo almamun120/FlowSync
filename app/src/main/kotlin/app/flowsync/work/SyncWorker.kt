@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Runs one profile as foreground (data-sync) work so Android doesn't kill it in the background.
- * Used for both "Sync now" and scheduled runs.
+ * Used for both watcher-triggered and scheduled runs.
  */
 class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
 

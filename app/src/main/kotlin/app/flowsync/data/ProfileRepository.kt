@@ -47,10 +47,6 @@ class ProfileRepository(private val dir: File) {
         list.map { if (it.id == id) it.copy(enabled = enabled) else it }
     }
 
-    fun setAutoWatch(id: String, on: Boolean) = mutate { list ->
-        list.map { if (it.id == id) it.copy(autoWatch = on) else it }
-    }
-
     fun replaceAll(newList: List<SyncProfile>) = mutate { newList }
 
     fun merge(incoming: List<SyncProfile>) = mutate { list ->

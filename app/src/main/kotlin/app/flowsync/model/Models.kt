@@ -97,7 +97,7 @@ data class SyncProfile(
     val filter: FileFilter = FileFilter(),
     val schedule: Schedule = Schedule(),
     val rclone: RcloneOptions = RcloneOptions(),
-    /** Auto-sync: watch the source folder and sync a few seconds after something changes. */
+    /** Unused (every enabled profile is watched); kept so old config files still load. */
     val autoWatch: Boolean = false,
     val lastRunAt: Long = 0,
     val lastResult: String = ""

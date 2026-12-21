@@ -45,9 +45,6 @@
             </intent-filter>
         </receiver>
 
-        <receiver
-            android:name=".work.StopReceiver"
-            android:exported="false" />
 
         <!-- rclone servers (HTTP / WebDAV / FTP / SFTP / DLNA / S3 / NFS / Web GUI) -->
         <service

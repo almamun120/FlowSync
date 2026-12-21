@@ -110,26 +110,12 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun setEnabled(id: String, enabled: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             repo.setEnabled(id, enabled)
+            if (!enabled) Scheduler.stopRuns(app, id)
             repo.get(id)?.let { Scheduler.apply(app, it) }
             WatchService.ensureRunning(app)
             refresh()
         }
     }
-
-    /** The Auto-sync switch: on = watch the source folder and sync whenever it changes. */
-    fun setAutoWatch(id: String, on: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
-            repo.setAutoWatch(id, on)
-            if (on) WatchService.ensureRunning(app)
-        }
-    }
-
-    fun runNow(id: String) {
-        val p = repo.get(id) ?: return
-        if (!SyncCenter.isRunning(id)) Scheduler.runNow(app, p)
-    }
-
-    fun stop(id: String) = SyncCenter.requestStop(id)
 
     fun readLog(id: String): List<String> = LogStore.read(id)
     fun clearLog(id: String) = LogStore.clear(id)

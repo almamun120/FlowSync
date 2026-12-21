@@ -47,11 +47,6 @@ object Notifications {
     )
 
     fun progress(ctx: Context, profileId: String, name: String, text: String): Notification {
-        val stop = PendingIntent.getBroadcast(
-            ctx, notifId(profileId),
-            Intent(ctx, StopReceiver::class.java).putExtra(StopReceiver.EXTRA_ID, profileId).setPackage(ctx.packageName),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
         return NotificationCompat.Builder(ctx, CHANNEL_SYNC)
             .setSmallIcon(R.drawable.ic_stat_sync)
             .setContentTitle(name)
@@ -60,7 +55,6 @@ object Notifications {
             .setOnlyAlertOnce(true)
             .setProgress(0, 0, true)
             .setContentIntent(openApp(ctx))
-            .addAction(0, "Stop", stop)
             .build()
     }
 

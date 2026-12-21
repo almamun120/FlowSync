@@ -21,13 +21,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -35,7 +32,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -150,9 +146,6 @@ fun HomeScreen(
                     run = runs[p.id],
                     onClick = { onEdit(p.id) },
                     onToggle = { vm.setEnabled(p.id, it) },
-                    onAutoWatch = { vm.setAutoWatch(p.id, it) },
-                    onRun = { vm.runNow(p.id) },
-                    onStop = { vm.stop(p.id) },
                     onDuplicate = { vm.duplicate(p.id) },
                     onLogs = { onLogs(p.id) },
                     onDelete = { vm.delete(p.id) }
@@ -169,9 +162,6 @@ private fun ProfileCard(
     run: RunState?,
     onClick: () -> Unit,
     onToggle: (Boolean) -> Unit,
-    onAutoWatch: (Boolean) -> Unit,
-    onRun: () -> Unit,
-    onStop: () -> Unit,
     onDuplicate: () -> Unit,
     onLogs: () -> Unit,
     onDelete: () -> Unit
@@ -183,7 +173,7 @@ private fun ProfileCard(
         DotStatus.ONLINE -> "Destination online"
         DotStatus.OFFLINE -> "Destination offline" + if (a.detail.isNotBlank()) " · ${a.detail}" else ""
         DotStatus.CHECKING -> "Checking destination…"
-        DotStatus.PAUSED -> "Paused"
+        DotStatus.PAUSED -> "Off"
     }
     val statusColor = when (a.status) {
         DotStatus.ONLINE -> OnlineGreen
@@ -233,26 +223,16 @@ private fun ProfileCard(
                 if (!p.includeSubfolders) Tag("no subfolders")
             }
 
-            // Auto-sync switch: watches the source folder and syncs by itself when files change
-            val watching = p.autoWatch && p.enabled
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Auto-sync", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        when {
-                            !p.enabled -> "Profile is paused"
-                            !p.autoWatch -> "Off – tap the switch to sync automatically"
-                            p.source.protocol != Protocol.LOCAL -> "On · checking the source every ${WatchService.REMOTE_POLL_MS / 60_000} min"
-                            FolderWatcher.instantSupported() -> "On · syncs a few seconds after a change"
-                            else -> "On · checking every ${WatchService.FALLBACK_POLL_MS / 60_000} min " +
-                                "(allow “All files access” in Settings for instant sync)"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (watching) OnlineGreen else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Switch(checked = watching, onCheckedChange = onAutoWatch, enabled = p.enabled)
-            }
+            Text(
+                when {
+                    !p.enabled -> "Off – turn on the switch to start watching"
+                    p.source.protocol != Protocol.LOCAL -> "Watching · checks the source every ${WatchService.REMOTE_SCAN_MS / 60_000} min"
+                    FolderWatcher.instantSupported() -> "Watching · syncs a few seconds after a change"
+                    else -> "Watching · checks every ${WatchService.LOCAL_SCAN_MS / 1000}s (allow “All files access” for instant sync)"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (p.enabled) OnlineGreen else MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             if (run != null) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -262,27 +242,15 @@ private fun ProfileCard(
                 )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (p.lastRunAt > 0)
-                        "Last: " + DateUtils.getRelativeTimeSpanString(p.lastRunAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS) +
-                            "\n" + p.lastResult
-                    else "Never synced",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f), maxLines = 3, overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.width(8.dp))
-                if (run != null) {
-                    FilledTonalButton(onClick = onStop) {
-                        Icon(Icons.Default.Stop, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Stop")
-                    }
-                } else {
-                    Button(onClick = onRun, enabled = p.enabled) {
-                        Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Sync now")
-                    }
-                }
-            }
+            Text(
+                if (p.lastRunAt > 0)
+                    "Last: " + DateUtils.getRelativeTimeSpanString(p.lastRunAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS) +
+                        "\n" + p.lastResult
+                else "Never synced",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3, overflow = TextOverflow.Ellipsis
+            )
         }
     }
 
