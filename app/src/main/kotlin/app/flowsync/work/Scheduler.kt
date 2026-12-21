@@ -29,6 +29,24 @@ object Scheduler {
         WorkManager.getInstance(ctx).enqueueUniqueWork("run_${p.id}", ExistingWorkPolicy.KEEP, req)
     }
 
+    /** Started by the folder watcher: same worker, but honours the profile's Wi-Fi / charging conditions. */
+    fun runAuto(ctx: Context, p: SyncProfile) {
+        val network = when {
+            !p.needsNetwork -> NetworkType.NOT_REQUIRED
+            p.schedule.wifiOnly -> NetworkType.UNMETERED
+            else -> NetworkType.CONNECTED
+        }
+        val c = Constraints.Builder()
+            .setRequiredNetworkType(network)
+            .setRequiresCharging(p.schedule.chargingOnly)
+            .build()
+        val req = OneTimeWorkRequestBuilder<SyncWorker>()
+            .setInputData(workDataOf(SyncWorker.KEY_ID to p.id))
+            .setConstraints(c)
+            .build()
+        WorkManager.getInstance(ctx).enqueueUniqueWork("run_${p.id}", ExistingWorkPolicy.KEEP, req)
+    }
+
     fun apply(ctx: Context, p: SyncProfile) {
         val wm = WorkManager.getInstance(ctx)
         val s = p.schedule

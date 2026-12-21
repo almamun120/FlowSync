@@ -60,6 +60,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.flowsync.model.Availability
 import app.flowsync.model.DotStatus
 import app.flowsync.model.FilterMode
+import app.flowsync.model.Protocol
+import app.flowsync.work.FolderWatcher
+import app.flowsync.work.WatchService
 import app.flowsync.model.SyncProfile
 import app.flowsync.util.Format
 import app.flowsync.work.RunState
@@ -147,6 +150,7 @@ fun HomeScreen(
                     run = runs[p.id],
                     onClick = { onEdit(p.id) },
                     onToggle = { vm.setEnabled(p.id, it) },
+                    onAutoWatch = { vm.setAutoWatch(p.id, it) },
                     onRun = { vm.runNow(p.id) },
                     onStop = { vm.stop(p.id) },
                     onDuplicate = { vm.duplicate(p.id) },
@@ -165,6 +169,7 @@ private fun ProfileCard(
     run: RunState?,
     onClick: () -> Unit,
     onToggle: (Boolean) -> Unit,
+    onAutoWatch: (Boolean) -> Unit,
     onRun: () -> Unit,
     onStop: () -> Unit,
     onDuplicate: () -> Unit,
@@ -226,6 +231,27 @@ private fun ProfileCard(
                 }
                 if (p.schedule.enabled) Tag("every " + intervalLabel(p.schedule.intervalMinutes))
                 if (!p.includeSubfolders) Tag("no subfolders")
+            }
+
+            // Auto-sync switch: watches the source folder and syncs by itself when files change
+            val watching = p.autoWatch && p.enabled
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Auto-sync", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        when {
+                            !p.enabled -> "Profile is paused"
+                            !p.autoWatch -> "Off – tap the switch to sync automatically"
+                            p.source.protocol != Protocol.LOCAL -> "On · checking the source every ${WatchService.REMOTE_POLL_MS / 60_000} min"
+                            FolderWatcher.instantSupported() -> "On · syncs a few seconds after a change"
+                            else -> "On · checking every ${WatchService.FALLBACK_POLL_MS / 60_000} min " +
+                                "(allow “All files access” in Settings for instant sync)"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (watching) OnlineGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = watching, onCheckedChange = onAutoWatch, enabled = p.enabled)
             }
 
             if (run != null) {

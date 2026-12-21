@@ -60,7 +60,7 @@ import kotlinx.coroutines.launch
 fun EditorScreen(vm: MainViewModel, id: String?, onClose: () -> Unit) {
     val existing = remember(id) { id?.let { vm.getProfile(it) } }
     var p by remember {
-        mutableStateOf(existing ?: SyncProfile(destination = EndpointConfig(protocol = Protocol.SMB)))
+        mutableStateOf(existing ?: SyncProfile(destination = EndpointConfig(protocol = Protocol.SMB), autoWatch = true))
     }
     var error by remember { mutableStateOf<String?>(null) }
     var showRclone by remember { mutableStateOf(false) }
@@ -171,7 +171,18 @@ fun EditorScreen(vm: MainViewModel, id: String?, onClose: () -> Unit) {
 
             Section("Schedule & conditions") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Run automatically in background", Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text("Auto-sync when files change")
+                        Text(
+                            if (p.source.protocol == Protocol.LOCAL) "Watches the source folder and syncs a few seconds after a change."
+                            else "Remote sources can't be watched – checked every 5 minutes.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(p.autoWatch, { p = p.copy(autoWatch = it) })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Also repeat on a schedule", Modifier.weight(1f))
                     Switch(p.schedule.enabled, { p = p.copy(schedule = p.schedule.copy(enabled = it)) })
                 }
                 if (p.schedule.enabled) {
@@ -185,6 +196,8 @@ fun EditorScreen(vm: MainViewModel, id: String?, onClose: () -> Unit) {
                             )
                         }
                     }
+                }
+                if (p.schedule.enabled || p.autoWatch) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Wi-Fi / unmetered network only", Modifier.weight(1f))
                         Switch(p.schedule.wifiOnly, { p = p.copy(schedule = p.schedule.copy(wifiOnly = it)) })
@@ -194,7 +207,7 @@ fun EditorScreen(vm: MainViewModel, id: String?, onClose: () -> Unit) {
                         Switch(p.schedule.chargingOnly, { p = p.copy(schedule = p.schedule.copy(chargingOnly = it)) })
                     }
                     Text(
-                        "Android allows a minimum interval of 15 minutes. “Sync now” always ignores these conditions.",
+                        "Schedules have a 15 minute minimum (Android limit). “Sync now” always ignores these conditions.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

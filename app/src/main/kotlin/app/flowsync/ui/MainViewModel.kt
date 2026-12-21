@@ -15,6 +15,7 @@ import app.flowsync.model.EndpointConfig
 import app.flowsync.model.SyncProfile
 import app.flowsync.work.Scheduler
 import app.flowsync.work.SyncCenter
+import app.flowsync.work.WatchService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -89,6 +90,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             repo.upsert(p)
             Scheduler.apply(app, p)
+            WatchService.ensureRunning(app)
             refresh()
         }
     }
@@ -109,7 +111,16 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             repo.setEnabled(id, enabled)
             repo.get(id)?.let { Scheduler.apply(app, it) }
+            WatchService.ensureRunning(app)
             refresh()
+        }
+    }
+
+    /** The Auto-sync switch: on = watch the source folder and sync whenever it changes. */
+    fun setAutoWatch(id: String, on: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.setAutoWatch(id, on)
+            if (on) WatchService.ensureRunning(app)
         }
     }
 
@@ -149,6 +160,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             else { repo.merge(cfg.profiles); store.merge(cfg.serves, cfg.tasks) }
             store.tasks.value.forEach { Scheduler.applyTask(app, it) }
             Scheduler.applyAll(app, repo.profiles.value)
+            WatchService.ensureRunning(app)
             refresh()
         }
     }

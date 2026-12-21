@@ -17,6 +17,7 @@ object Notifications {
     const val CHANNEL_SYNC = "sync_progress"
     const val CHANNEL_RESULT = "sync_result"
     const val CHANNEL_SERVE = "serve"
+    const val CHANNEL_WATCH = "watch"
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -27,6 +28,10 @@ object Notifications {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_SERVE, "rclone servers", NotificationManager.IMPORTANCE_LOW)
                 .apply { description = "Shown while an rclone server (HTTP, WebDAV, FTP…) is running" }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_WATCH, "Auto-sync", NotificationManager.IMPORTANCE_LOW)
+                .apply { description = "Shown while FlowSync watches folders and syncs when files change" }
         )
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_RESULT, "Sync results", NotificationManager.IMPORTANCE_LOW)

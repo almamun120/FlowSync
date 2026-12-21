@@ -59,6 +59,16 @@
                 android:value="User-controlled rclone file servers (HTTP, WebDAV, FTP, SFTP, DLNA) that must keep running in the background" />
         </service>
 
+        <!-- Auto-sync: watches source folders and syncs when files change -->
+        <service
+            android:name=".work.WatchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled folder monitoring: watches sync source folders and starts a sync when files change" />
+        </service>
+
         <!-- WorkManager foreground sync service (data sync type, required on Android 14+) -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

@@ -9,6 +9,7 @@ SMBSync2-এর আইডিয়ার উপর ভিত্তি করে 
 - **Custom extension filter:** All / Only these / All except these + প্রিসেট (Images, Videos…) + নিজের extension (`jpg, mp4, pdf`), hidden file ও max size skip
 - **Destination indicator:** প্রতিটি প্রোফাইলে 🟢 গ্রিন = destination available & active, 🔴 রেড = offline/unreachable, ⚪ গ্রে = checking/paused (অ্যাপ খোলা থাকলে প্রতি ৪৫ সেকেন্ডে, বা Refresh চাপলে)
 - **Background:** WorkManager + foreground (dataSync) service, wake/wifi lock, schedule (১৫ মিনিট – ২৪ ঘণ্টা), Wi-Fi only / charging only, reboot-এর পর auto re-arm
+- **Auto-sync (folder monitor):** প্রতিটি প্রোফাইল কার্ডে একটা অন/অফ সুইচ। অন থাকলে সোর্স ফোল্ডারে ফাইল বদলালে ~৫ সেকেন্ড পরে নিজে নিজে সিঙ্ক হয় (ফোরগ্রাউন্ড সার্ভিস, inotify)। "All files access" দিলে তাৎক্ষণিক; না দিলে প্রতি ২ মিনিটে চেক। রিমোট সোর্স হলে প্রতি ৫ মিনিটে চেক।
 - **Permission fix:** Settings-এ Notification + Battery-optimization চেক ও এক ট্যাপে Fix; folder permission persisted URI হিসেবে স্থায়ী
 - **JSON config:** সব প্রোফাইল `profiles.json`-এ; Settings থেকে Export / Import (Merge বা Replace, password সহ/ছাড়া)
 - Log viewer প্রতি প্রোফাইলে

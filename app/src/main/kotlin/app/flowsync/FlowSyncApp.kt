@@ -22,5 +22,6 @@ class FlowSyncApp : Application() {
         Notifications.createChannels(this)
         Scheduler.applyAll(this, repo.profiles.value)
         rcloneStore.tasks.value.forEach { Scheduler.applyTask(this, it) }
+        app.flowsync.work.WatchService.ensureRunning(this)
     }
 }

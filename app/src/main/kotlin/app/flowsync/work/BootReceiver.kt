@@ -12,6 +12,7 @@ class BootReceiver : BroadcastReceiver() {
         val app = context.applicationContext as? FlowSyncApp ?: return
         Scheduler.applyAll(context, app.repo.profiles.value)
         app.rcloneStore.tasks.value.forEach { Scheduler.applyTask(context, it) }
+        WatchService.ensureRunning(context)
         // Servers marked "start automatically"
         app.rcloneStore.serves.value.filter { it.autoStart }.forEach {
             try { ServeCenter.start(context, it.id) } catch (_: Exception) {}
