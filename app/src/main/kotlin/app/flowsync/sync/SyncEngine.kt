@@ -79,6 +79,7 @@ class SyncEngine(
                 val d = dstMap[f.name]
                 try {
                     if (d != null && !d.isDir) dst.delete(childRel, false)
+                    if (d == null || !d.isDir) dst.mkdirs(childRel)   // empty folders are copied too
                     syncDir(childRel)
                     if (mode == SyncMode.MOVE && src.list(childRel).isEmpty()) src.delete(childRel, true)
                 } catch (e: SyncCancelledException) { throw e }
@@ -187,6 +188,6 @@ class SyncEngine(
     companion object {
         const val TOLERANCE_MS = 2000L
         /** A file untouched for this long counts as completely written. */
-        const val QUIET_MS = 15_000L
+        const val QUIET_MS = 5_000L
     }
 }

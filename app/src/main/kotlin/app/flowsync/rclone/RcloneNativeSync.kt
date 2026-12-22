@@ -77,6 +77,7 @@ object RcloneNativeSync {
                 val j = JSONObject()
                 if (bisync) { j.put("path1", src).put("path2", dst); if (resync) j.put("resync", true) }
                 else j.put("srcFs", src).put("dstFs", dst)
+                if (!bisync) j.put("createEmptySrcDirs", true)   // empty folders too
                 return j.put("_async", true).put("_config", cfg).put("_filter", filter)
             }
 
@@ -117,6 +118,7 @@ object RcloneNativeSync {
             val rules = rulesOf(p)
             if (rules.isNotEmpty()) a += "--ignore-case"
             rules.forEach { a += "--filter"; a += it }
+            a += "--create-empty-src-dirs"
             if (p.mode != SyncMode.BISYNC) { a += "--min-age"; a += "15s" }
             if (resync) a += "--resync"
             a += ShellArgs.split(o.extraFlags)

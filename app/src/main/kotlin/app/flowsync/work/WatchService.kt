@@ -110,9 +110,11 @@ class WatchService : Service() {
                 ) { signal.trySend(Unit) }
                 instant = watcher.start()
             }
-            // No inotify: compare the source listing ourselves; files still being written are not counted yet
-            if (!instant) launch(Dispatchers.IO) {
+            // Compare the source listing ourselves (the only watcher without inotify, a backup with it);
+            // files still being written are not counted yet
+            launch(Dispatchers.IO) {
                 val every = when {
+                    instant -> BACKUP_SCAN_MS
                     local -> LOCAL_SCAN_MS
                     p.source.protocol == Protocol.RCLONE -> RCLONE_SCAN_MS
                     else -> REMOTE_SCAN_MS
@@ -278,10 +280,12 @@ class WatchService : Service() {
 
     companion object {
         private const val NOTIF_ID = 4343
-        const val DEBOUNCE_MS = 5_000L
+        const val DEBOUNCE_MS = 2_000L
         /** Slow safety net in case a change event is missed. */
-        const val SAFETY_POLL_MS = 15 * 60_000L
+        const val SAFETY_POLL_MS = 3 * 60_000L
         const val LOCAL_SCAN_MS = 10_000L
+        /** With inotify the scan is only a backup for events Android does not deliver (e.g. a bare file creation). */
+        const val BACKUP_SCAN_MS = 30_000L
         const val REMOTE_SCAN_MS = 60_000L
         const val RCLONE_SCAN_MS = 5 * 60_000L
         const val DEST_SCAN_MS = 60_000L
