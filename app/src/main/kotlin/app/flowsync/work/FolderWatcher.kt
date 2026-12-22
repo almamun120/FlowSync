@@ -12,8 +12,8 @@ import android.provider.DocumentsContract
 import java.io.File
 
 /**
- * Watches one local (SAF) folder and calls [onChange] whenever something inside it is created,
- * written, moved or deleted. Bursts of events are fine – the caller debounces.
+ * Watches one local (SAF) folder and calls [onChange] when a file has been completely written (CLOSE_WRITE),
+ * moved in/out or deleted, or a folder appears. Bursts of events are fine – the caller debounces.
  *
  * Two strategies:
  *  1. inotify (FileObserver) on the real path – instant and recursive. Needs "All files access".
@@ -24,6 +24,7 @@ class FolderWatcher(
     private val ctx: Context,
     private val tree: Uri,
     private val recursive: Boolean,
+    private val accept: (String) -> Boolean,
     private val onChange: () -> Unit
 ) {
     private val observers = HashMap<String, FileObserver>()
@@ -72,11 +73,13 @@ class FolderWatcher(
                     if (closed) return
                     val e = event and FileObserver.ALL_EVENTS
                     if (name != null && IGNORED_PREFIXES.any { name.startsWith(it) }) return
-                    if (recursive && name != null && (e and (FileObserver.CREATE or FileObserver.MOVED_TO)) != 0) {
-                        val child = File(dir, name)
-                        if (child.isDirectory) watchTree(child)   // files inside it are caught by the sync that follows
-                    }
+                    val child = if (name != null) File(dir, name) else null
+                    val isDir = child?.isDirectory == true
+                    if (recursive && isDir && (e and (FileObserver.CREATE or FileObserver.MOVED_TO)) != 0) watchTree(child!!)
                     if ((e and (FileObserver.DELETE_SELF or FileObserver.MOVE_SELF)) != 0) unwatch(path)
+                    // A new file is only being created – its writer is not done. CLOSE_WRITE says "write complete".
+                    if (e == FileObserver.CREATE && !isDir) return
+                    if (e == FileObserver.CLOSE_WRITE && name != null && !accept(name)) return
                     onChange()
                 }
             }

@@ -115,7 +115,7 @@ fun HomeScreen(
                             Column(Modifier.weight(1f)) {
                                 Text("Background sync is not fully set up", style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer)
-                                Text("Tap to fix notification / battery permissions so syncs keep running.",
+                                Text("Tap to fix notification / battery / file-access permissions so watching keeps running.",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
                             }
                         }

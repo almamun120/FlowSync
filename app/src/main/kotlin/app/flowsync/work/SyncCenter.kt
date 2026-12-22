@@ -20,10 +20,11 @@ object SyncCenter {
 
     private val running = ConcurrentHashMap.newKeySet<String>()
     private val stops = ConcurrentHashMap.newKeySet<String>()
+    private val unstable = ConcurrentHashMap.newKeySet<String>()
 
     fun tryStart(id: String): Boolean {
         val ok = running.add(id)
-        if (ok) { stops.remove(id); _states.update { it + (id to RunState("Starting…")) } }
+        if (ok) { stops.remove(id); unstable.remove(id); _states.update { it + (id to RunState("Starting…")) } }
         return ok
     }
 
@@ -33,6 +34,9 @@ object SyncCenter {
     }
 
     fun update(id: String, s: RunState) { _states.update { it + (id to s) } }
+    /** Some files were skipped because they are still being written: the watcher looks again soon. */
+    fun markUnstable(id: String) { unstable.add(id) }
+    fun takeUnstable(id: String) = unstable.remove(id)
     fun requestStop(id: String) { if (id in running) stops.add(id) }
     fun isStopRequested(id: String) = id in stops
     fun isRunning(id: String) = id in running

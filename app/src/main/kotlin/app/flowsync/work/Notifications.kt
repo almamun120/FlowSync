@@ -72,6 +72,21 @@ object Notifications {
         } catch (_: SecurityException) {}
     }
 
+    /** Android refused to run the watcher in the background: tell the user instead of failing silently. */
+    fun watchBlocked(ctx: Context) {
+        try {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val n = NotificationCompat.Builder(ctx, CHANNEL_RESULT)
+                .setSmallIcon(R.drawable.ic_stat_sync)
+                .setContentTitle("FlowSync cannot watch in the background")
+                .setContentText("Open FlowSync once to resume automatic syncing.")
+                .setAutoCancel(true)
+                .setContentIntent(openApp(ctx))
+                .build()
+            nm.notify(4344, n)
+        } catch (_: SecurityException) {}
+    }
+
     fun result(ctx: Context, profileId: String, name: String, text: String, error: Boolean) {
         try {
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

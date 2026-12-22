@@ -121,7 +121,9 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 })
             val st = engine.run()
             val secs = (SystemClock.elapsedRealtime() - t0) / 1000
+            if (st.unstable > 0) SyncCenter.markUnstable(id)
             val summary = "Copied ${st.copied} · Skipped ${st.skipped} · Deleted ${st.deleted} · Failed ${st.failed}" +
+                (if (st.unstable > 0) " · Waiting ${st.unstable}" else "") +
                 " (${Format.bytes(st.bytes)}, ${secs}s)"
             LogStore.append(id, "=== Done: $summary ===")
             Outcome(summary, notify = st.copied > 0 || st.failed > 0 || st.deleted > 0, error = st.failed > 0)

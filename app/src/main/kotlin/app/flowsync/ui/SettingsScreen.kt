@@ -62,6 +62,7 @@ fun SettingsScreen(vm: MainViewModel, resumeTick: Int, onRclone: () -> Unit, onC
 
     val notifOk = remember(resumeTick) { AppPermissions.notificationsGranted(ctx) }
     val batteryOk = remember(resumeTick) { AppPermissions.batteryUnrestricted(ctx) }
+    val filesOk = remember(resumeTick) { AppPermissions.allFilesGranted() }
 
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) AppPermissions.openNotificationSettings(ctx)
@@ -99,6 +100,7 @@ fun SettingsScreen(vm: MainViewModel, resumeTick: Int, onRclone: () -> Unit, onC
                     else AppPermissions.openNotificationSettings(ctx)
                 }
                 StatusRow("Battery: run without restrictions", batteryOk) { AppPermissions.requestIgnoreBattery(ctx) }
+                StatusRow("All files access (instant sync of phone folders)", filesOk) { AppPermissions.requestAllFiles(ctx) }
                 OutlinedButton(onClick = { AppPermissions.openAppSettings(ctx) }, modifier = Modifier.fillMaxWidth()) {
                     Text("Open app settings (auto-start / background data)")
                 }

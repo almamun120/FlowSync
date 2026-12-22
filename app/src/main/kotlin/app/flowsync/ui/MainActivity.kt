@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent { FlowSyncTheme { AppRoot(vm) } }
+        app.flowsync.work.WatchService.ensureRunning(this)   // a start from the foreground is always allowed
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { vm.monitorLoop() }
         }
@@ -61,7 +62,7 @@ private fun AppRoot(vm: MainViewModel) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeTick++ }
 
     val needsSetup = remember(resumeTick) {
-        !AppPermissions.notificationsGranted(ctx) || !AppPermissions.batteryUnrestricted(ctx)
+        !AppPermissions.notificationsGranted(ctx) || !AppPermissions.batteryUnrestricted(ctx) || !AppPermissions.allFilesGranted()
     }
 
     BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }

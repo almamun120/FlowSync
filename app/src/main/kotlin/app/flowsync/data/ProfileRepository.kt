@@ -1,5 +1,6 @@
 package app.flowsync.data
 
+import app.flowsync.model.SyncMode
 import app.flowsync.model.SyncProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,22 @@ class ProfileRepository(private val dir: File) {
             if (file.exists()) _profiles.value = BackupManager.parse(file.readText()).profiles
         } catch (e: Exception) {
             try { file.copyTo(File(dir, "profiles.corrupt.json"), overwrite = true) } catch (_: Exception) {}
+        }
+    }
+
+    init {
+        // First start with automatic watching: a Mirror/Move profile that used to run only by hand
+        // must not start deleting files on its own. It is switched off once; the user turns it on.
+        val marker = File(dir, ".watch_migrated")
+        if (!marker.exists()) {
+            try {
+                val old = _profiles.value
+                val fixed = old.map {
+                    if (!it.autoWatch && it.enabled && !it.schedule.enabled && it.mode != SyncMode.COPY) it.copy(enabled = false) else it
+                }
+                if (fixed != old) mutate { fixed }
+                marker.createNewFile()
+            } catch (_: Exception) {}
         }
     }
 

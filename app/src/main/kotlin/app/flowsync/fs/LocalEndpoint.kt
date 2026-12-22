@@ -54,7 +54,9 @@ class LocalEndpoint(
             Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE,
             Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED
         )
-        cr.query(childrenUri(id), proj, null, null, null)?.use { c ->
+        val cursor = cr.query(childrenUri(id), proj, null, null, null)
+            ?: throw IOException("Cannot read folder \"${dir.ifEmpty { "/" }}\" (storage busy or unmounted)")
+        cursor.use { c ->
             while (c.moveToNext()) {
                 val did = c.getString(0) ?: continue
                 val name = c.getString(1) ?: continue

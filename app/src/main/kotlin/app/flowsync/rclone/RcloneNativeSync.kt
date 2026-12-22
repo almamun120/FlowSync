@@ -44,6 +44,8 @@ object RcloneNativeSync {
         val rules = JSONArray(); rulesOf(p).forEach { rules.put(it) }
         if (rules.length() > 0) f.put("FilterRule", rules)
         if (p.filter.maxSizeMb > 0) f.put("MaxSize", p.filter.maxSizeMb * 1024L * 1024L)
+        // files still being written are left for the next run
+        if (p.mode != SyncMode.BISYNC) f.put("MinAge", "15s")
         return f
     }
 
@@ -115,6 +117,7 @@ object RcloneNativeSync {
             val rules = rulesOf(p)
             if (rules.isNotEmpty()) a += "--ignore-case"
             rules.forEach { a += "--filter"; a += it }
+            if (p.mode != SyncMode.BISYNC) { a += "--min-age"; a += "15s" }
             if (resync) a += "--resync"
             a += ShellArgs.split(o.extraFlags)
             log("rclone ${a.joinToString(" ")}")
